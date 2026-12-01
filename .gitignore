@@ -1,0 +1,33 @@
+# Advent of Code
+input.txt
+inputs/
+.session
+.env
+.env.*
+
+# Rust
+target/
+
+# JavaScript / TypeScript
+node_modules/
+dist/
+coverage/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Go
+*.exe
+*.test
+
+# IDEs
+.vscode/
+.idea/
+
+# Operating systems
+.DS_Store
+Thumbs.db
