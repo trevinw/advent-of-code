@@ -1,6 +1,6 @@
-use std::{error::Error, fs};
+use std::{collections::HashMap, error::Error, fmt::Display, fs};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash)]
 enum Position {
     #[default]
     Red = 1,
@@ -39,6 +39,23 @@ impl TryFrom<char> for Position {
     }
 }
 
+impl Display for Position {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{}",
+            match self {
+                Position::Red => 'r',
+                Position::Orange => 'o',
+                Position::Yellow => 'y',
+                Position::Green => 'g',
+                Position::Blue => 'b',
+                Position::Violet => 'v',
+            }
+        )
+    }
+}
+
 #[derive(Debug, Default)]
 struct Robot {
     distance_traveled: usize,
@@ -63,7 +80,33 @@ fn main() -> Result<(), Box<dyn Error>> {
         robot.travel(next_position);
     }
 
-    println!("{}", robot.distance_traveled);
+    println!("Part 1 solution: {}", robot.distance_traveled);
+
+    let mut robot = Robot::default();
+    let mut letter_counts: HashMap<Position, usize> = HashMap::new();
+    let mut new_program = String::new();
+    let mut current_position = Position::Red;
+
+    for letter in line.chars() {
+        *letter_counts.entry(letter.try_into()?).or_insert(0) += 1;
+    }
+
+    while let Some(furthest_position) = letter_counts
+        .keys()
+        .copied()
+        .max_by_key(|position| current_position.distance_to(*position))
+    {
+        let count = letter_counts.remove(&furthest_position).unwrap();
+        new_program.push_str(&furthest_position.to_string().repeat(count));
+        current_position = furthest_position;
+    }
+
+    for letter in new_program.chars() {
+        let next_position = letter.try_into()?;
+        robot.travel(next_position);
+    }
+
+    println!("Part 2 solution: {}", robot.distance_traveled);
 
     Ok(())
 }
