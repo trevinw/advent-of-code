@@ -1,11 +1,8 @@
-use std::{
-    error::Error,
-    fs::File,
-    io::{BufRead, BufReader},
-};
+use std::{error::Error, fs};
 
-#[derive(PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 enum Position {
+    #[default]
     Red = 1,
     Orange = 2,
     Yellow = 3,
@@ -15,57 +12,14 @@ enum Position {
 }
 
 impl Position {
-    pub fn distance_between(position1: &Position, position2: &Position) -> usize {
-        match position1 {
-            Position::Red => match position2 {
-                Position::Red => 6,
-                Position::Orange => 1,
-                Position::Yellow => 2,
-                Position::Green => 3,
-                Position::Blue => 4,
-                Position::Violet => 5,
-            },
-            Position::Orange => match position2 {
-                Position::Red => 5,
-                Position::Orange => 6,
-                Position::Yellow => 1,
-                Position::Green => 2,
-                Position::Blue => 3,
-                Position::Violet => 4,
-            },
-            Position::Yellow => match position2 {
-                Position::Red => 4,
-                Position::Orange => 5,
-                Position::Yellow => 6,
-                Position::Green => 1,
-                Position::Blue => 2,
-                Position::Violet => 3,
-            },
-            Position::Green => match position2 {
-                Position::Red => 3,
-                Position::Orange => 4,
-                Position::Yellow => 5,
-                Position::Green => 6,
-                Position::Blue => 1,
-                Position::Violet => 2,
-            },
-            Position::Blue => match position2 {
-                Position::Red => 2,
-                Position::Orange => 3,
-                Position::Yellow => 4,
-                Position::Green => 5,
-                Position::Blue => 6,
-                Position::Violet => 1,
-            },
-            Position::Violet => match position2 {
-                Position::Red => 1,
-                Position::Orange => 2,
-                Position::Yellow => 3,
-                Position::Green => 4,
-                Position::Blue => 5,
-                Position::Violet => 6,
-            },
+    const COUNT: i32 = 6;
+
+    fn distance_to(self, next: Self) -> usize {
+        if self == next {
+            return Self::COUNT as usize;
         }
+
+        (next as i32 - self as i32).rem_euclid(Self::COUNT) as usize
     }
 }
 
@@ -85,36 +39,27 @@ impl TryFrom<char> for Position {
     }
 }
 
+#[derive(Debug, Default)]
 struct Robot {
-    pub distance_traveled: usize,
+    distance_traveled: usize,
     current_position: Position,
 }
 
 impl Robot {
-    pub fn travel(&mut self, next_position: Position) {
-        self.distance_traveled +=
-            Position::distance_between(&self.current_position, &next_position);
+    fn travel(&mut self, next_position: Position) {
+        self.distance_traveled += self.current_position.distance_to(next_position);
+
         self.current_position = next_position;
     }
 }
 
-impl Default for Robot {
-    fn default() -> Self {
-        Self {
-            distance_traveled: 0,
-            current_position: Position::Red,
-        }
-    }
-}
-
 fn main() -> Result<(), Box<dyn Error>> {
-    let file = File::open("input.txt")?;
-    let reader = BufReader::new(file);
-    let line = reader.lines().next().unwrap()?;
+    let input = fs::read_to_string("input.txt")?;
+    let line = input.lines().next().ok_or("empty input")?;
     let mut robot = Robot::default();
 
     for letter in line.chars() {
-        let next_position: Position = letter.try_into()?;
+        let next_position = letter.try_into()?;
         robot.travel(next_position);
     }
 
