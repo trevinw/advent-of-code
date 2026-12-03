@@ -1,25 +1,25 @@
-use std::{collections::HashMap, error::Error, fmt::Display, fs};
+use std::{error::Error, fs};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 enum Position {
     #[default]
-    Red = 1,
-    Orange = 2,
-    Yellow = 3,
-    Green = 4,
-    Blue = 5,
-    Violet = 6,
+    Red,
+    Orange,
+    Yellow,
+    Green,
+    Blue,
+    Violet,
 }
 
 impl Position {
-    const COUNT: i32 = 6;
+    const COUNT: usize = 6;
 
     fn distance_to(self, next: Self) -> usize {
         if self == next {
-            return Self::COUNT as usize;
+            return Self::COUNT;
         }
 
-        (next as i32 - self as i32).rem_euclid(Self::COUNT) as usize
+        (next as usize + Self::COUNT - self as usize) % Self::COUNT
     }
 }
 
@@ -34,25 +34,8 @@ impl TryFrom<char> for Position {
             'g' => Ok(Self::Green),
             'b' => Ok(Self::Blue),
             'v' => Ok(Self::Violet),
-            _ => Err("invalid character"),
+            _ => Err("invalid position character"),
         }
-    }
-}
-
-impl Display for Position {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "{}",
-            match self {
-                Position::Red => 'r',
-                Position::Orange => 'o',
-                Position::Yellow => 'y',
-                Position::Green => 'g',
-                Position::Blue => 'b',
-                Position::Violet => 'v',
-            }
-        )
     }
 }
 
@@ -70,43 +53,38 @@ impl Robot {
     }
 }
 
+fn solve(program: &str) -> Result<(usize, usize), &'static str> {
+    let mut robot = Robot::default();
+    let mut instruction_count = 0;
+    let mut max_loss = 0;
+
+    for letter in program.chars() {
+        let position = Position::try_from(letter)?;
+
+        // Part 1
+        robot.travel(position);
+
+        // Part 2
+        instruction_count += 1;
+
+        let loss = Position::COUNT - Position::Red.distance_to(position);
+        max_loss = max_loss.max(loss);
+    }
+
+    let part1 = robot.distance_traveled;
+    let part2 = instruction_count * Position::COUNT - max_loss;
+
+    Ok((part1, part2))
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let input = fs::read_to_string("input.txt")?;
-    let line = input.lines().next().ok_or("empty input")?;
-    let mut robot = Robot::default();
+    let program = input.lines().next().ok_or("empty input")?;
 
-    for letter in line.chars() {
-        let next_position = letter.try_into()?;
-        robot.travel(next_position);
-    }
+    let (part1, part2) = solve(program)?;
 
-    println!("Part 1 solution: {}", robot.distance_traveled);
-
-    let mut robot = Robot::default();
-    let mut letter_counts: HashMap<Position, usize> = HashMap::new();
-    let mut new_program = String::new();
-    let mut current_position = Position::Red;
-
-    for letter in line.chars() {
-        *letter_counts.entry(letter.try_into()?).or_insert(0) += 1;
-    }
-
-    while let Some(furthest_position) = letter_counts
-        .keys()
-        .copied()
-        .max_by_key(|position| current_position.distance_to(*position))
-    {
-        let count = letter_counts.remove(&furthest_position).unwrap();
-        new_program.push_str(&furthest_position.to_string().repeat(count));
-        current_position = furthest_position;
-    }
-
-    for letter in new_program.chars() {
-        let next_position = letter.try_into()?;
-        robot.travel(next_position);
-    }
-
-    println!("Part 2 solution: {}", robot.distance_traveled);
+    println!("Part 1: {part1}");
+    println!("Part 2: {part2}");
 
     Ok(())
 }
