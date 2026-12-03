@@ -1,38 +1,39 @@
 use std::{error::Error, fs};
 
-fn main() -> Result<(), Box<dyn Error>> {
-    let mut squares: usize = 0;
-    let input = fs::read_to_string("input.txt")?;
-    let lines: Vec<&str> = input.lines().collect();
-    for (row_index, row) in lines.iter().enumerate() {
-        let tree_indices: Vec<usize> = row
-            .char_indices()
-            .filter_map(|(index, char)| (char == '#').then_some(index))
+fn count_squares(input: &str) -> usize {
+    let rows: Vec<_> = input.lines().map(str::as_bytes).collect();
+    let mut squares = 0;
+
+    for (row_index, row) in rows.iter().enumerate() {
+        let tree_indices: Vec<_> = row
+            .iter()
+            .enumerate()
+            .filter_map(|(index, &cell)| (cell == b'#').then_some(index))
             .collect();
 
-        for &left_index in &tree_indices {
-            for &right_index in &tree_indices {
-                if left_index >= right_index {
-                    continue;
-                }
+        for (i, &left) in tree_indices.iter().enumerate() {
+            for &right in &tree_indices[i + 1..] {
+                let side_length = right - left;
 
-                let distance_between = right_index - left_index;
-                let bottom_row_index = row_index + distance_between;
+                let Some(bottom_row) = rows.get(row_index + side_length) else {
+                    break;
+                };
 
-                if bottom_row_index >= lines.len() {
-                    continue;
-                }
-
-                if lines[bottom_row_index].chars().nth(left_index).unwrap() == '#'
-                    && lines[bottom_row_index].chars().nth(right_index).unwrap() == '#'
-                {
+                if bottom_row[left] == b'#' && bottom_row[right] == b'#' {
                     squares += 1;
                 }
             }
         }
     }
 
-    println!("{}", squares);
+    squares
+}
+
+fn main() -> Result<(), Box<dyn Error>> {
+    let input = fs::read_to_string("input.txt")?;
+    let part1 = count_squares(&input);
+
+    println!("Part 1: {part1}");
 
     Ok(())
 }
